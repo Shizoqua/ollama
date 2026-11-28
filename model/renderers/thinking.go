@@ -1,6 +1,8 @@
 package renderers
 
 import (
+	"slices"
+
 	"github.com/ollama/ollama/api"
 	"github.com/ollama/ollama/types/model"
 )
@@ -27,7 +29,8 @@ func ThinkingForRenderer(name string) *model.Thinking {
 
 // ResolveThinking preserves supported explicit values. Omission or an unsupported
 // name uses the default. Explicit off uses the lowest advertised level when the
-// model cannot disable thinking. Unknown metadata preserves legacy handling.
+// model cannot disable thinking, and an unsupported "max" uses the highest named
+// level when the model has no plain on. Unknown metadata preserves legacy handling.
 func ResolveThinking(requestedThink *api.ThinkValue, thinking *model.Thinking) *api.ThinkValue {
 	if !thinking.Valid() {
 		return requestedThink
@@ -42,6 +45,13 @@ func ResolveThinking(requestedThink *api.ThinkValue, thinking *model.Thinking) *
 		case string:
 			if thinking.Supports(value) {
 				return requestedThink
+			}
+			if value == "max" && !thinking.Supports(true) {
+				for _, level := range slices.Backward(thinking.Values) {
+					if _, named := level.(string); named {
+						return &api.ThinkValue{Value: level}
+					}
+				}
 			}
 		}
 	}

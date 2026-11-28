@@ -33,6 +33,9 @@ func TestResolveThinking(t *testing.T) {
 		{"named thinking uses lowest level for explicit off", &model.Thinking{Values: []any{"low", "medium", "high"}, Default: "medium"}, false, "low"},
 		{"unknown retains explicit off", nil, false, false},
 		{"known nonthinking default", &model.Thinking{Values: []any{false}, Default: false}, nil, false},
+		{"max uses highest named level", &model.Thinking{Values: []any{false, "low", "medium", "xhigh"}, Default: "medium"}, "max", "xhigh"},
+		{"max keeps default when on is advertised", &model.Thinking{Values: []any{false, true, "medium"}, Default: true}, "max", true},
+		{"max keeps default without named levels", &model.Thinking{Values: []any{false, true}, Default: false}, "max", false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var requestedThink *api.ThinkValue
